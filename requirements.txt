@@ -1,8 +1,10 @@
-streamlit
+streamlit>=1.54.0
 folium
 streamlit-folium
 matplotlib
 numpy
 pandas
-requests
+requests>=2.33.0
+urllib3>=2.8.0
+pillow>=13.0.0
 python-dotenv

@@ -3,26 +3,17 @@
 import folium
 
 
-def build_route_map(locations, route=None):
-    points = [(stop["lat"], stop["lng"]) for stop in locations]
-    route_map = folium.Map(location=points[0], zoom_start=9, tiles="OpenStreetMap")
-
-    if route:
-        tour_points = [points[stop_index] for stop_index in route]
-        folium.PolyLine(tour_points, color="#2563eb", weight=4, opacity=0.8).add_to(route_map)
+def build_route_map(locations, route, geometry):
+    route_map = folium.Map(tiles="OpenStreetMap")
+    folium.PolyLine(geometry).add_to(route_map)
 
     # Kapalı turda depo hem başta hem sonda bulunur. Haritada bir kez işaretle.
-    ordered_indices = route[:-1] if route else range(len(locations))
-    for order, stop_index in enumerate(ordered_indices):
+    for order, stop_index in enumerate(route[:-1]):
         stop = locations[stop_index]
-        label = f"Başlangıç ve dönüş · {stop['name']}" if stop_index == 0 else stop["name"]
-        if route and stop_index != 0:
-            label = f"{order}. {label}"
         folium.Marker(
-            location=points[stop_index],
-            tooltip=label,
-            icon=folium.Icon(color="red" if stop_index == 0 else "blue"),
+            location=(stop["lat"], stop["lng"]),
+            tooltip=f"{order}. {stop['name']}",
         ).add_to(route_map)
 
-    route_map.fit_bounds(points, padding=(22, 22))
+    route_map.fit_bounds(route_map.get_bounds())
     return route_map

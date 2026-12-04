@@ -1,6 +1,6 @@
 # Isparta Aşı Rotası
 
-Yapay Zekâ Sistemleri dersi, Senaryo 0. Aşı ekibi Isparta İl Sağlık Müdürlüğünden çıkar, 15 köyü birer kez ziyaret eder ve merkeze döner. Python uygulaması Karınca Kolonisi Optimizasyonu (ACO) ile toplam mesafeyi azaltan bir ziyaret sırası arar.
+Senaryo 0. Isparta İl Sağlık Müdürlüğünden çıkıp 15 köyü ziyaret eden ve merkeze dönen turu ACO ile hesaplar.
 
 ## Kurulum ve çalıştırma
 
@@ -12,19 +12,19 @@ python -m venv venv
 .\venv\Scripts\python.exe -m streamlit run main.py
 ```
 
-Sol menüden karınca sayısını, iterasyon sayısını, feromon ve mesafe etkisini ve buharlaşma oranını ayarla. **Rotayı hesapla** düğmesine bastığında haritada turu, tabloda ziyaret sırasını ve grafikte her iterasyonda bulunan en iyi mesafeyi görebilirsin.
+Uygulama varsayılan olarak yalnızca yerel bilgisayardan erişilebilir.
+
+Sol menüden veri kaynağını, karınca sayısını ve iterasyon sayısını seç. **Rotayı hesapla** düğmesi turu, ziyaret sırasını ve iterasyon grafiğini gösterir. Diğer ACO parametreleri `config.py` dosyasındadır.
 
 ## Mesafe verisi
 
-Demo, mevcut yaklaşık koordinatlardan 16 × 16 Haversine mesafe matrisi üretir. Mesafeler kuş uçuşu kilometredir. Haritadaki çizgi ziyaret sırasını gösterir. Hesaplama Google API anahtarı gerektirmez. OpenStreetMap taban haritasının yüklenmesi için internet bağlantısı gerekir.
+| Mod | Mesafe ve rota |
+| --- | --- |
+| Google Maps | Geocoding API ile doğrulanan duraklar, Routes API ile 16 × 16 yönlü sürüş mesafesi matrisi ve ACO ile ziyaret sırası. Turun parçaları Google Maps bağlantılarında açılır. |
+| OpenStreetMap | Mevcut yaklaşık durak koordinatları, OSRM sürüş mesafeleri ve OpenStreetMap üzerinde yol ağını izleyen rota çizgisi. |
 
-## Kod yapısı
+Google Maps için aynı projede **Geocoding API**, **Routes API** ve faturalandırma etkin olmalı. Anahtarını uygulamadaki gizli alana gir veya `GOOGLE_MAPS_API_KEY` ortam değişkeniyle ver.
 
-- `data/coordinates.py` başlangıç noktası ve köyler.
-- `core/matrix_utils.py` demo mesafe matrisi.
-- `core/ant_algorithm.py` mesafe matrisini kullanan ACO.
-- `visual/plotting.py` durak işaretleri ve rota çizgisi.
-- `main.py` Streamlit ekranı.
-- `isparta_asi_rotasi.ipynb` teslim için algoritmanın demo çalıştırması.
+Google Geocoding ve Routes verileri ilgili Google haritası ve sonuçlarında kullanılır. OpenStreetMap modu bağımsız olarak OSRM verisi kullanır. [Google Maps hizmet koşulları](https://cloud.google.com/maps-platform/terms/maps-service-terms)
 
-Teslimden önce notebook'un ilk hücresindeki kimlik bilgilerini doldur.
+Teslimden önce `isparta_asi_rotasi.ipynb` dosyasının ilk hücresindeki kimlik bilgilerini doldur.

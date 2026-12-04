@@ -1,11 +1,19 @@
 # --- Gizli bilgiler (API anahtarı) — ASLA repoya gitmemeli ---
 .env
+.env.*
+!.env.example
 .streamlit/secrets.toml
+*.pem
+*.key
+*.p12
+*.pfx
+service-account*.json
 
 # --- Üretilen grafik/harita çıktıları ---
 figure/
 
 # --- Python sanal ortamı ve önbellek dosyaları ---
 venv/
+.venv/
 __pycache__/
 .ipynb_checkpoints/

@@ -2,16 +2,21 @@
 
 import argparse
 from getpass import getpass
-import json
 import os
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import urlopen
+
+import requests
 
 from data.coordinates import LOCATIONS
 
 
 GEOCODING_URL = "https://maps.googleapis.com/maps/api/geocode/json"
+GEOCODING_ERRORS = {
+    "ZERO_RESULTS": "Adres bulunamadı.",
+    "REQUEST_DENIED": "İstek reddedildi. API anahtarını, yetkilerini ve faturalandırmayı kontrol et.",
+    "OVER_DAILY_LIMIT": "Google günlük istek sınırına ulaşıldı.",
+    "OVER_QUERY_LIMIT": "Google istek kotasına ulaşıldı.",
+    "INVALID_REQUEST": "Google adres sorgusunu geçersiz buldu.",
+}
 
 
 class GeocodingError(RuntimeError):
@@ -26,26 +31,28 @@ def geocode_location(location, api_key):
     if not api_key:
         raise GeocodingError("Google Maps API anahtarı boş.")
 
-    query = urlencode(
-        {"address": address, "components": "country:TR", "language": "tr", "key": api_key}
-    )
     try:
-        with urlopen(f"{GEOCODING_URL}?{query}", timeout=15) as response:
-            payload = json.load(response)
-    except HTTPError as error:
-        raise GeocodingError(f"{name}: Google HTTP {error.code} döndürdü.") from None
-    except (URLError, TimeoutError):
+        response = requests.get(
+            GEOCODING_URL,
+            params={"address": address, "components": "country:TR", "language": "tr", "key": api_key},
+            timeout=15,
+            allow_redirects=False,
+        )
+    except requests.RequestException:
         raise GeocodingError(f"{name}: Google API bağlantısı kurulamadı veya zaman aşımına uğradı.") from None
+    if response.status_code != 200:
+        raise GeocodingError(f"{name}: Google HTTP {response.status_code} döndürdü.")
+    try:
+        payload = response.json()
     except ValueError:
         raise GeocodingError(f"{name}: Google geçerli bir JSON yanıtı döndürmedi.") from None
 
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or not isinstance(payload.get("status"), str):
         raise GeocodingError(f"{name}: Google yanıtı beklenen biçimde değil.")
 
-    if payload.get("status") != "OK":
-        status = payload.get("status", "Bilinmeyen durum")
-        detail = payload.get("error_message") or ""
-        message = f"{status}. {detail}".strip().replace(api_key, "[gizli]")
+    status = payload.get("status")
+    if status != "OK":
+        message = GEOCODING_ERRORS.get(status, "Google adres sorgusunu tamamlayamadı.")
         raise GeocodingError(f"{name}: {message}")
 
     try:
