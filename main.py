@@ -1,6 +1,7 @@
 """Isparta aşı rotası için Streamlit uygulaması."""
 
 import os
+from html import escape
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -14,6 +15,7 @@ from core.geocoding import GeocodingError
 from core.google_routes import (
     GoogleRoutesError,
     build_google_distance_matrix,
+    google_maps_embed_url,
     google_maps_links,
     resolve_locations,
 )
@@ -43,24 +45,41 @@ def calculate_tour(mode, api_key, **settings):
     return locations, result, geometry
 
 
+def show_google_map(locations, route, api_key, embed_key):
+    st.markdown('Veri kaynağı <b translate="no">Google Maps</b>', unsafe_allow_html=True)
+    if embed_key and embed_key != api_key:
+        map_url = escape(google_maps_embed_url(locations, route, embed_key), quote=True)
+        st.markdown(
+            f'<iframe title="Google Maps rota haritası" src="{map_url}" '
+            'width="100%" height="440" referrerpolicy="strict-origin-when-cross-origin"></iframe>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    if embed_key:
+        st.warning("Gömülü harita için ayrı bir Maps Embed API anahtarı kullan.")
+    for order, url in enumerate(google_maps_links(locations, route), start=1):
+        st.link_button(f"{order}. bölümü Google Maps’te aç", url)
+
+
 def main():
     st.set_page_config(page_title="Isparta Aşı Rotası")
     st.title("Isparta Aşı Rotası")
-    env_file = Path(__file__).with_name(".env")
-    configured_key = os.environ.get("GOOGLE_MAPS_API_KEY") or dotenv_values(env_file).get("GOOGLE_MAPS_API_KEY")
+    st.caption("Isparta merkezden 15 köye gidip merkeze dönen araç turu.")
+    local_settings = dotenv_values(Path(__file__).with_name(".env"))
+    configured_key = os.environ.get("GOOGLE_MAPS_API_KEY") or local_settings.get("GOOGLE_MAPS_API_KEY")
     configured_key = (configured_key or "").strip()
     if configured_key == "buraya_kendi_anahtarinizi_yazin":
         configured_key = ""
-    mode = st.sidebar.radio("Veri kaynağı", (GOOGLE, OSM), index=0 if configured_key else 1)
-    if mode == OSM:
-        st.caption("Tur, yaklaşık durak koordinatları ve OpenStreetMap yol ağı kullanılarak hesaplanır.")
+    mode = st.radio("Veri kaynağı", (GOOGLE, OSM), index=0 if configured_key else 1, horizontal=True)
 
-    with st.sidebar.form("aco_settings"):
+    with st.form("aco_settings"):
         api_key = configured_key
         if mode == GOOGLE and not api_key:
             api_key = st.text_input("Google Maps API anahtarı", type="password").strip()
-        n_ants = st.number_input("Karınca sayısı", 1, 100, config.N_ANTS)
-        n_iterations = st.number_input("İterasyon sayısı", 1, 500, config.N_ITERATIONS)
+        ants_column, iterations_column = st.columns(2)
+        n_ants = ants_column.number_input("Karınca sayısı", 1, 100, config.N_ANTS)
+        n_iterations = iterations_column.number_input("İterasyon sayısı", 1, 500, config.N_ITERATIONS)
         submitted = st.form_submit_button("Rotayı hesapla", type="primary")
 
     if submitted:
@@ -79,29 +98,35 @@ def main():
         return
 
     locations, result, geometry = tour
-    st.metric("Tur mesafesi", f"{result.distance:.1f} km")
-    if mode == GOOGLE:
-        st.markdown('Veri kaynağı <b translate="no">Google Maps</b>', unsafe_allow_html=True)
-        for order, url in enumerate(google_maps_links(locations, result.route), start=1):
-            st.link_button(f"{order}. parçayı Google Maps’te aç", url)
-    else:
-        st_folium(
-            build_route_map(locations, result.route, geometry),
-            height=440, use_container_width=True, returned_objects=[],
-        )
-        st.caption("Yönlendirme OSRM / FOSSGIS. [Haritayı düzelt](https://www.openstreetmap.org/fixthemap).")
+    st.metric("Toplam tur mesafesi", f"{result.distance:.1f} km")
+    map_tab, stops_tab, chart_tab = st.tabs(("Harita", "Ziyaret sırası", "İterasyon grafiği"))
 
-    st.subheader("İterasyon grafiği")
-    history = pd.DataFrame({
-        "İterasyon": range(1, len(result.history) + 1),
-        "Mesafe (km)": result.history,
-    })
-    st.line_chart(history, x="İterasyon", y="Mesafe (km)")
-    st.subheader("Ziyaret sırası")
-    st.table(pd.DataFrame({
-        "Sıra": range(len(result.route)),
-        "Durak": [locations[index]["name"] for index in result.route],
-    }).set_index("Sıra"))
+    with map_tab:
+        if mode == GOOGLE:
+            embed_key = os.environ.get("GOOGLE_MAPS_EMBED_API_KEY") or local_settings.get("GOOGLE_MAPS_EMBED_API_KEY")
+            show_google_map(locations, result.route, api_key, (embed_key or "").strip())
+        else:
+            st_folium(
+                build_route_map(locations, result.route, geometry),
+                height=440, use_container_width=True, returned_objects=[],
+            )
+            st.caption(
+                "Yaklaşık durak koordinatları · OSRM / FOSSGIS. "
+                "[Haritayı düzelt](https://www.openstreetmap.org/fixthemap)."
+            )
+
+    with stops_tab:
+        st.table(pd.DataFrame({
+            "Sıra": range(len(result.route)),
+            "Durak": [locations[index]["name"] for index in result.route],
+        }).set_index("Sıra"))
+
+    with chart_tab:
+        history = pd.DataFrame({
+            "İterasyon": range(1, len(result.history) + 1),
+            "En iyi mesafe (km)": result.history,
+        })
+        st.line_chart(history, x="İterasyon", y="En iyi mesafe (km)")
 
 
 if __name__ == "__main__":

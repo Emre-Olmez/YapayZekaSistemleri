@@ -108,3 +108,18 @@ def google_maps_links(locations, route):
             params["waypoint_place_ids"] = "|".join(stop["place_id"] for stop in leg[1:-1])
         links.append("https://www.google.com/maps/dir/?" + urlencode(params))
     return links
+
+
+def google_maps_embed_url(locations, route, embed_key):
+    """ACO'nun durak sırasını Google Maps yön tarifi haritasına aktarır."""
+    waypoints = [f"place_id:{locations[index]['place_id']}" for index in route]
+    params = {
+        "key": embed_key,
+        "origin": waypoints[0],
+        "destination": waypoints[-1],
+        "waypoints": "|".join(waypoints[1:-1]),
+        "mode": "driving",
+        "units": "metric",
+        "language": "tr",
+    }
+    return "https://www.google.com/maps/embed/v1/directions?" + urlencode(params)

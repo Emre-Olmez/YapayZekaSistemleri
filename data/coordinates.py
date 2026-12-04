@@ -4,14 +4,13 @@ Senaryo 0 — Isparta kırsalında aşı rotası için konum verileri.
 LOCATIONS listesinin İLK elemanı "depo"dur: aşı ekibi buradan çıkar ve tüm köyleri
 gezdikten sonra buraya geri döner. Geri kalan 15 eleman ziyaret edilecek köylerdir.
 
-NOT: Koordinatlar şimdilik OpenStreetMap'ten alınmış YAKLAŞIK değerlerdir.
-Google Maps API anahtarı aktif olunca "address" alanları Geocoding API'ye
-gönderilip gerçek koordinatlarla güncellenecek.
+Koordinatlar OpenStreetMap modu için yaklaşık durak noktalarıdır.
+Google Maps modu adresleri Geocoding API ile çalışma sırasında sorgular.
 """
 
 LOCATIONS = [
     # --- Depo (başlangıç ve bitiş noktası) ---
-    {"name": "Isparta Merkez (İl Sağlık Müdürlüğü)", "address": "İl Sağlık Müdürlüğü, Isparta", "lat": 37.7648, "lng": 30.5566},
+    {"name": "Isparta Merkez (İl Sağlık Müdürlüğü)", "address": "Sanayi Mahallesi, 142. Cadde No: 72/B, Merkez, Isparta", "lat": 37.7648, "lng": 30.5566},
 
     # --- Isparta Merkez ilçesine bağlı köyler ---
     {"name": "Yakaören",     "address": "Yakaören Köyü, Merkez, Isparta",     "lat": 37.7804, "lng": 30.4839},
@@ -20,7 +19,7 @@ LOCATIONS = [
     {"name": "Büyükhacılar", "address": "Büyükhacılar Köyü, Merkez, Isparta", "lat": 37.7913, "lng": 30.6400},
     {"name": "Kayıköy",      "address": "Kayıköy, Merkez, Isparta",           "lat": 37.8183, "lng": 30.4980},
     {"name": "Darıören",     "address": "Darıören Köyü, Merkez, Isparta",     "lat": 37.7163, "lng": 30.7241},
-    {"name": "Kışla",        "address": "Kışla Köyü, Merkez, Isparta",        "lat": 37.6793, "lng": 30.7184},
+    {"name": "Kışlaköy",     "address": "Kışlaköy Köyü, Merkez, Isparta",     "lat": 37.6793, "lng": 30.7184},
 
     # --- Keçiborlu ---
     {"name": "Kılıç",        "address": "Kılıç Köyü, Keçiborlu, Isparta",     "lat": 37.8754, "lng": 30.3139},
