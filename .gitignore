@@ -1,0 +1,11 @@
+# --- Gizli bilgiler (API anahtarı) — ASLA repoya gitmemeli ---
+.env
+.streamlit/secrets.toml
+
+# --- Üretilen grafik/harita çıktıları ---
+figure/
+
+# --- Python sanal ortamı ve önbellek dosyaları ---
+venv/
+__pycache__/
+.ipynb_checkpoints/
